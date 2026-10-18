@@ -545,26 +545,21 @@ class Common():
 						# It may be that some files are non considered (e.g. if the package is not imported because the files are in the same package)
 						# Thus, use grep to search for func usage throughout the project
 
-						# Run grep and save result in tmp.txt
-						os.system(f"grep -r -e '{clss_name}' {directory}/sources/ | egrep '{func_name}(\(| \()' > tmp.txt")
-
-						# The following is used to add additional files which are not considered so fat
-						os.system(f"egrep -r -e '\.{func_name}(\(| \()' {directory}/sources/ >> tmp.txt")
-
-						# Read tmp.txt
-						tmp_file = open('tmp.txt', 'r')
-						tmp_file_content = tmp_file.readlines()
-
-						# Close and delete tmp.txt
-						tmp_file.close()
-						os.system("rm tmp.txt")
+						# Same as: grep -r clss_name sources/ | egrep 'func_name(\(| \()'  plus  egrep '\.func_name(\(| \()'
+						call_re = re.compile(re.escape(func_name) + r'(\(| \()')
+						dot_call_re = re.compile(r'\.' + re.escape(func_name) + r'(\(| \()')
+						tmp_file_content = []
+						for src_file in Parser.getAllPath(directory + '/sources/', ''):
+							with open(src_file, 'r', encoding='utf-8', errors='replace') as src:
+								for src_line in src:
+									if (clss_name in src_line and call_re.search(src_line)) or dot_call_re.search(src_line):
+										tmp_file_content.append((src_file, src_line))
 
 						# Get java filenames
-						for tmp_line in tmp_file_content:
-							check_same_line = tmp_line.split(':', 1)[1].strip()
-							if check_same_line == instr:
+						for tmp_path, tmp_line in tmp_file_content:
+							if tmp_line.strip() == instr:
 								continue
-							filteredJavaFiles.append(tmp_line.split()[0].strip(" :"))
+							filteredJavaFiles.append(tmp_path)
 
 						# Improve performance not repeating the same files
 						filteredJavaFiles = Common.get_unique(filteredJavaFiles)

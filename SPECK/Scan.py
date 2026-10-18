@@ -1,8 +1,13 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 import sys, os, subprocess
 import argparse, time
-import json
+import json, shutil
+
+if os.name == "nt":
+    os.system("")  # enable ANSI colours in the Windows console
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8", errors="replace")
 
 current_path = os.path.dirname(
     os.path.realpath(__file__)
@@ -58,16 +63,9 @@ class Scan:
         flowdroid,
         platform,
         quiet,
-        database="NODATABASE",
+        output=None,
     ):
-        if database == None:
-            self.database = MongoConfig()
-        else:
-            if os.path.isfile(database):
-                with open(database, "r") as f:
-                    self.database = MongoConfig(**json.load(f))
-            else:
-                self.database = MongoConfig(database)
+        self.output = output  # path of the JSON results file, None = don't write one
         self.quiet = quiet
         self.good = good
         self.flowdroid = flowdroid
@@ -124,10 +122,11 @@ class Scan:
             self.directory = None
 
     def compileProject(self):
-        if os.path.isfile(f"{self.directory}/gradlew"):
+        gradlew = "gradlew.bat" if os.name == "nt" else "gradlew"
+        if os.path.isfile(os.path.join(self.directory, gradlew)):
             print(f"\033[44m[+] Compiling app\033[0m")
             subprocess.run(
-                ["./gradlew", "clean", "assembleDebug"],
+                [os.path.join(os.path.abspath(self.directory), gradlew), "clean", "assembleDebug"],
                 cwd=self.directory,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
@@ -137,35 +136,30 @@ class Scan:
     ## extract() ##
     ###############
     def extract(self, file):
-        print(f"\033[44m[+] Extracting {file.split('/')[-1]}\033[0m")
+        print(f"\033[44m[+] Extracting {os.path.basename(file)}\033[0m")
         try:
-            subprocess.run(["python3", f"{apk2src_path}/decompiler.py", file])
+            subprocess.run([sys.executable, f"{apk2src_path}/decompiler.py", file])
         except KeyboardInterrupt:
             sys.exit(0)
-        except:
-            subprocess.call(
-                "ps -a | grep \"apk2src\" | awk '{print $1}' | xargs kill 2> /dev/null;",
-                shell=True,
-            )
 
         self.directory = file.replace(".apk", "")
         if not (
             os.path.isfile(self.directory + "/resources/AndroidManifest.xml")
         ):
             print(
-                f"\033[31m[-] {file.split('/')[-1]} extraction failed\033[0m"
+                f"\033[31m[-] {os.path.basename(file)} extraction failed\033[0m"
             )
             with open("errors.txt", "a+") as x:
-                x.write(f"extraction failed: {file.split('/')[-1]}\n")
+                x.write(f"extraction failed: {os.path.basename(file)}\n")
             self.directory = None
         else:
-            print(f"\033[32m[+] {file.split('/')[-1]} extracted\033[0m\n")
+            print(f"\033[32m[+] {os.path.basename(file)} extracted\033[0m\n")
 
     ###############
     ## analyse() ##
     ###############
     def analyse(self):
-        print(f"\033[44m[!] Analysing {self.directory.split('/')[-1]}\033[0m")
+        print(f"\033[44m[!] Analysing {os.path.basename(os.path.normpath(self.directory))}\033[0m")
 
         func = [
             Rule1,
@@ -205,7 +199,7 @@ class Scan:
             ruleStart = time.time()
             rulefct = func[int(rule) - 1](
                 self.directory,
-                self.database,
+                self.output,
                 True,
                 not self.good,
                 StoreJson(),
@@ -221,8 +215,9 @@ class Scan:
             StoreJson.store(
                 "rulestats",
                 {"apk": apk, "rule": rule, "start": ruleStart, "end": ruleEnd},
-                self.database,
+                self.output,
             )
+        StoreJson.dump(self.output)
 
     ###########
     ## run() ##
@@ -258,7 +253,7 @@ if __name__ == "__main__":
         "-q", "--quiet", help="Output to parse", action="store_true"
     )
     parser.add_argument(
-        "-D", "--database", help="database where to save all violations"
+        "-o", "--output", help="JSON file where to save all violations and rule timings"
     )
     args = parser.parse_args()
 
@@ -273,6 +268,6 @@ if __name__ == "__main__":
         args.flowdroid,
         args.platform,
         args.quiet,
-        args.database,
+        args.output,
     )
     scan.run()

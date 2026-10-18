@@ -369,7 +369,7 @@ class Parser():
 		for root, _, files in os.walk(rootDirectory):
 			for file in files:
 				if file.endswith(fileExtension):
-					res.append(os.path.join(root, file))
+					res.append(os.path.join(root, file).replace(os.sep, "/"))
 		return res
 
 

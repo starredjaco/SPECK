@@ -5,74 +5,27 @@ from Parser import *
 from R import *
 import os
 import json
-import pymongo
-
-class MongoConfig():
-	def __init__(self, db=None, host="localhost:27017", user=None, password=None):
-		self.db = db
-		self.host = host
-		self.user = user
-		self.password = password
 
 class StoreJson():
-	outputcol = None
+	collections = {"outputcol": [], "rulestats": []}
+
+	# 'output' is the path of the JSON file (None = no output wanted); records are kept in memory until dump()
+	@staticmethod
+	def store(collection, rec, output):
+		if not rec or output == None:
+			return
+		StoreJson.collections[collection].append(rec)
 
 	@staticmethod
-	def initMongoDb(cfg: MongoConfig):
-		if cfg.db == None:
+	def dump(output):
+		if output == None:
 			return
-
-		if StoreJson.outputcol:
-			return
-
-		myclient = pymongo.MongoClient(f"mongodb+srv://{cfg.host}/", username=cfg.user, password=cfg.password)
-		mydb = myclient[cfg.db]
-
-		StoreJson.outputcol = mydb["data"]
-		StoreJson.rulestats = mydb["rulestats"]
+		data = {"rawoutput": StoreJson.collections["outputcol"], "rulestats": StoreJson.collections["rulestats"]}
+		with open(output, "w", encoding="utf-8") as f:
+			json.dump(data, f, indent=2)
 
 	@staticmethod
-	def store(collection, rec, cfg: MongoConfig):
-		if not rec:
-			return
-
-		if cfg.db == None:	# database is not in use
-			return
-
-		if StoreJson.outputcol == None:
-			StoreJson.initMongoDb(cfg)
-
-		if collection == "outputcol":
-			outputcol_cursor = StoreJson.outputcol.find()		# retrieve all outputcol
-			found = False
-			# for x in outputcol_cursor:
-			# 	if rec["apk"] == x["apk"] and rec["rule"] == x["rule"]:			# check if the analysis of the app was already done on the rule 
-			# 		print(f"\033[1m\033[33m[!] App {rec['apk']} was already analysed on Rule {rec['rule']}!\033[0m\033[0m")
-			# 		print(x)									# print the analysis previously stored
-			# 		found = True
-			# 		break
-			if not found:										# if new analysis, then add its outputcol in the db
-				StoreJson.outputcol.insert_one(rec)
-
-		elif collection == "rulestats":
-			rulestats_cursor = StoreJson.rulestats.find()		# retrieve all rulestats
-			found = False
-			for x in rulestats_cursor:
-				if rec["apk"] == x["apk"] and rec["rule"] == x["rule"]:			# check if the analysis of the app was already done on the rule 
-					print(f"\033[1m\033[35m[!] App {rec['apk']} was already analysed on Rule {rec['rule']}!\033[0m\033[0m")
-					print(x)									# print the analysis previously stored
-					found = True
-					break
-			if not found:										# if new analysis, then add its rulestats in the db
-				StoreJson.rulestats.insert_one(rec)
-
-		else:
-			print(f"Collection {collection} does not exist!!")
-			exit(0)
-
-
-	@staticmethod
-	def showResults(results, nb, Reader, packageDir, validation, nr, apk, mongo_cfg=None, errorMsg=""):
+	def showResults(results, nb, Reader, packageDir, validation, nr, apk, output=None, errorMsg=""):
 		for file in results:
 			kind = "[EXTERNAL]"
 			if ((packageDir != None) and (packageDir in file[0])) or ("AndroidManifest.xml" in file[0]):
@@ -108,6 +61,6 @@ class StoreJson():
 
 						myRecord['eMsg'] = eMsg
 
-						StoreJson.store("outputcol", myRecord, mongo_cfg)
+						StoreJson.store("outputcol", myRecord, output)
 
 

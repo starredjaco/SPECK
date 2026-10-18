@@ -72,7 +72,7 @@ class Rules:
                     if "package" in arg:
                         return xmlReader.getArgValue(arg).replace(".", "/")
             except:
-                with open(self.manifest, "r") as f:
+                with open(self.manifest, "r", encoding='utf-8', errors='replace') as f:
                     for l in f:
                         if "package=" in l:
                             s = l.find('package="') + len("package=") + 1
@@ -238,7 +238,7 @@ class Rules:
                     self.validation,
                     self.nb,
                     apk,
-                    mongo_cfg=self.database,
+                    output=self.database,
                 )
             else:
                 Display.showResults(
