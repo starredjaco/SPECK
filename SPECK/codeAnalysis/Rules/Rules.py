@@ -13,6 +13,7 @@ def new_data():
     data = {}
     data[R.CRITICAL] = []
     data[R.WARNING] = []
+    data[R.INFO] = []
     data[R.NA] = []
     data[R.OK] = []
     data[R.NOTHING] = []
@@ -334,7 +335,7 @@ class Rules:
     # Custom --> used by the interpreter
     # Not really needed for the interpreter --> just for showing
     def just_update(self, filename, NotIn):
-        severities = ["ok", "warning", "critical", "na"]
+        severities = ["ok", "warning", "critical", "info", "na"]
         try:
             severity = NotIn[0][
                 "eType"

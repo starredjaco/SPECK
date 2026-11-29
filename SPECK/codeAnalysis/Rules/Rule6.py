@@ -31,8 +31,8 @@ class Rule6(Rules):
 		self.AndroidOkMsg = "no depreciated Javascript function is used"
 		self.AndroidText = "https://developer.android.com/topic/security/best-practices#webview"
 
-		self.okMsg = "No javascript function deprecated is used"
-		self.errMsg = "evaluateJavascript(), addJavascriptInterface() or setJavaScriptEnabled() are used but deprecated"
+		self.okMsg = "No risky javascript bridge is used"
+		self.errMsg = "addJavascriptInterface() or setJavaScriptEnabled(true) are used (JS bridge / enabled JS is a WebView attack surface)"
 		self.category = R.CAT_2
 		
 		self.filter('android.webkit.WebView')
@@ -45,7 +45,9 @@ class Rule6(Rules):
 			fileReader = FileReader(f)
 
 			# Look for depreciated functions
-			found = Common.search_keywords(fileReader, ['.evaluateJavascript', '.addJavascriptInterface', '.setJavaScriptEnabled(true)'])
+			# ponytail: dropped '.evaluateJavascript' -- it is the RECOMMENDED WebView JS API, not deprecated,
+			# and flagging it CRITICAL false-positives on modern code. Keep the two real attack surfaces.
+			found = Common.search_keywords(fileReader, ['.addJavascriptInterface', '.setJavaScriptEnabled(true)'])
 
 			# Set log msg
 			found = Parser.setMsg(found, R.CRITICAL, self.errMsg)

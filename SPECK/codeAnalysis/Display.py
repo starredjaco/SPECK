@@ -145,6 +145,30 @@ class Display():
 					print(f"\033[33m- \033[1m{msg}\033[0m\033[33m: '{i[R.INSTR]}' \033[0m")
 					print("")
 
+			# INFO
+			if R.INFO in file[1] and len(file[1][R.INFO]) > 0:
+				fileReader = Reader(file[0], False)
+				print(f"{kind}\033[36m\033[01m >>>\033[0m {file[0]}")
+				lastmsg = ""
+				for i in file[1][R.INFO]:
+					if i[R.INSTR] != '':
+						lineNumber = fileReader.getLine(i[R.INSTR], i)
+					else:
+						lineNumber = -1
+					if not R.ERRORMSG in i:
+						i[R.ERRORMSG] = " "
+					if lastmsg != i[R.ERRORMSG]:
+						print(f"\033[36m* {i[R.ERRORMSG]}\033[0m")
+						lastmsg = i[R.ERRORMSG]
+					if lineNumber != -1:
+						msg = "at line " + str(lineNumber)
+					elif i[R.INSTR] == '':
+						msg = "no line to display"
+					else:
+						msg = "line not found"
+					print(f"\033[36m- \033[1m{msg}\033[0m\033[36m: '{i[R.INSTR]}' \033[0m")
+					print("")
+
 			# OK
 			if R.OK in file[1] and len(file[1][R.OK]) > 0:
 				fileReader = Reader(file[0], False)

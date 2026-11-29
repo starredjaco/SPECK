@@ -5,7 +5,10 @@ from Parser import *
 from R import *
 import os
 import json
-import pymongo
+try:
+	import pymongo
+except ImportError:		# pymongo is optional: SPECK runs fine without a MongoDB sink
+	pymongo = None
 
 class MongoConfig():
 	def __init__(self, db=None, host="localhost:27017", user=None, password=None):
@@ -17,9 +20,27 @@ class MongoConfig():
 class StoreJson():
 	outputcol = None
 
+	# In-memory sink: every finding record is collected here (deduped) so Scan.py can
+	# write the full JSON file and derive the digest, independently of MongoDB.
+	records = []
+	_seen = set()
+
+	@staticmethod
+	def resetRecords():
+		StoreJson.records = []
+		StoreJson._seen = set()
+
+	@staticmethod
+	def collect(rec):
+		key = (rec['rule'], rec['severity'], rec['kind'], rec['file'], rec['lineNumber'], rec['eMsg'])
+		if key in StoreJson._seen:
+			return
+		StoreJson._seen.add(key)
+		StoreJson.records.append(rec)
+
 	@staticmethod
 	def initMongoDb(cfg: MongoConfig):
-		if cfg.db == None:
+		if cfg.db == None or pymongo == None:
 			return
 
 		if StoreJson.outputcol:
@@ -78,7 +99,7 @@ class StoreJson():
 			if ((packageDir != None) and (packageDir in file[0])) or ("AndroidManifest.xml" in file[0]):
 				kind = "[INTERNAL]"
 
-			for X in [R.WARNING, R.CRITICAL, R.OK]:
+			for X in [R.INFO, R.WARNING, R.CRITICAL, R.OK]:
 				if X in file[1] and len(file[1][X]) > 0:
 					fileReader = Reader(file[0], False)
 					lineNumber = -1
@@ -108,6 +129,7 @@ class StoreJson():
 
 						myRecord['eMsg'] = eMsg
 
+						StoreJson.collect(myRecord)
 						StoreJson.store("outputcol", myRecord, mongo_cfg)
 
 

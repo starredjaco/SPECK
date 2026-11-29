@@ -380,6 +380,7 @@ class Parser():
 		nbFiles[R.NA] 		= 0
 		nbFiles[R.OK] 		= 0
 		nbFiles[R.WARNING] 	= 0
+		nbFiles[R.INFO] 	= 0
 		nbFiles[R.NOTHING] 	= 0
 		return nbFiles
 

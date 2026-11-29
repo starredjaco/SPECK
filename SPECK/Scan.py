@@ -45,7 +45,22 @@ from Rule28 import *
 from Rule29 import *
 from Rule30 import *
 from Rule31 import *
+from Rule32 import *
+from Rule33 import *
+from Rule34 import *
+from Rule35 import *
+from Rule36 import *
+from Rule37 import *
+from Rule38 import *
+from Rule39 import *
+from Rule40 import *
+from Rule41 import *
+from Rule42 import *
+from Rule43 import *
+from Rule44 import *
+from Rule45 import *
 from Storage import *
+from Digest import build_digest
 
 
 class Scan:
@@ -59,7 +74,9 @@ class Scan:
         platform,
         quiet,
         database="NODATABASE",
+        output=None,
     ):
+        self.output = output
         if database == None:
             self.database = MongoConfig()
         else:
@@ -106,6 +123,21 @@ class Scan:
                 "29",
                 "30",
                 "31",
+                # malware-capability rules (distinct category, numbers >= 32)
+                "32",
+                "33",
+                "34",
+                "35",
+                "36",
+                "37",
+                "38",
+                "39",
+                "40",
+                "41",
+                "42",
+                "43",
+                "44",
+                "45",
             ]
         else:
             self.rules = rules
@@ -199,6 +231,20 @@ class Scan:
             Rule29,
             Rule30,
             Rule31,
+            Rule32,
+            Rule33,
+            Rule34,
+            Rule35,
+            Rule36,
+            Rule37,
+            Rule38,
+            Rule39,
+            Rule40,
+            Rule41,
+            Rule42,
+            Rule43,
+            Rule44,
+            Rule45,
         ]
 
         for rule in self.rules:
@@ -229,7 +275,25 @@ class Scan:
     ###########
     def run(self):
         if self.directory != None:
+            StoreJson.resetRecords()
             self.analyse()
+            if self.output != None:
+                self.writeOutput()
+
+    ##################
+    ## writeOutput() ##
+    ##################
+    def writeOutput(self):
+        # 1. full structured findings JSON (all kinds, all severities) -- for tools / read_file
+        with open(self.output, "w") as f:
+            json.dump(StoreJson.records, f, indent=2)
+        # 2. terse digest (view over the full file) -- for the agent to read, not parse
+        digest = build_digest(StoreJson.records)
+        with open(self.output + ".digest.md", "w") as f:
+            f.write(digest)
+        print(f"\033[42m[+] Full findings: {self.output}  ({len(StoreJson.records)} records)\033[0m")
+        print(f"\033[42m[+] Digest: {self.output}.digest.md\033[0m")
+        print(digest)
 
 
 ##########
@@ -260,6 +324,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "-D", "--database", help="database where to save all violations"
     )
+    parser.add_argument(
+        "-o",
+        "--output",
+        help="write full findings JSON to this path, plus a terse <path>.digest.md",
+    )
     args = parser.parse_args()
 
     if args.flowdroid and args.platform is None:
@@ -274,5 +343,6 @@ if __name__ == "__main__":
         args.platform,
         args.quiet,
         args.database,
+        args.output,
     )
     scan.run()

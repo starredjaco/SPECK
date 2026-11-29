@@ -25,19 +25,20 @@ A quick overview of the tool can be found in this short [video](https://github.c
 To analyse a single app, go to the `SPECK/` directory and run:
 
 ```
-python3 Scan.py -s SOURCE [-r RULES [RULES ...]] [-t TIMEOUT] [-g] [-q] [-D DATABASE]
+python3 Scan.py -s SOURCE [-r RULES [RULES ...]] [-t TIMEOUT] [-g] [-q] [-D DATABASE] [-o OUTPUT]
 ```
 
 where:
 
 -   `-s` : path to the source code or the apk of the app (_required_)
--   `-r` : rules to be used for the analysis
+-   `-r` : rules to be used for the analysis (guideline rules `1`–`31`; malware-capability rules `32`–`45`, see `MALWARE_RULES.md`)
 -   `-t` : set a timeout value
 -   `-g` : display good practices
 -   `-q` : quiet mode
 -   `-D` : specify the configuration of a _MongoDB_ database where to store the analysis results; data is stored in the following two collections:
     -   _rawoutput_: it contains the raw output from the analysis. This is for precision (true/false positive) plots.
     -   _rulestats_: it contains the time spent for each run and for each APK. This is used for performances evaluation.
+-   `-o` : write the full findings JSON to `OUTPUT`, plus a terse `OUTPUT.digest.md` (`[INTERNAL]`, CRITICAL+WARNING, grouped by rule) meant for an agent to read. See Phase 4 of `PLAN.md`.
 
 ## Rules Documentation
 

@@ -40,6 +40,7 @@ class R():
 	OK			= "ok"
 	WARNING		= "warning"
 	CRITICAL	= "critical"
+	INFO		= "info"
 	NOTHING		= "none"
 	NA 			= "na"
 
@@ -50,6 +51,7 @@ class R():
 	CAT_4		= "Data"
 	CAT_5		= "Cryptography"
 	CAT_NA		= "Other"
+	CAT_MALWARE	= "Malware capability"
 
 
 	@staticmethod
