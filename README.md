@@ -25,8 +25,10 @@ A quick overview of the tool can be found in this short [video](https://github.c
 To analyse a single app, go to the `SPECK/` directory and run:
 
 ```
-python3 Scan.py -s SOURCE [-r RULES [RULES ...]] [-t TIMEOUT] [-g] [-q] [-D DATABASE] [-o OUTPUT]
+python3 Scan.py -s SOURCE [-r RULES [RULES ...]] [-t TIMEOUT] [-g] [-q] [-f -p PLATFORMS] [-o OUTPUT.json]
 ```
+
+(on Windows use `python Scan.py ...`)
 
 where:
 
@@ -34,11 +36,28 @@ where:
 -   `-r` : rules to be used for the analysis (guideline rules `1`–`31`; malware-capability rules `32`–`45`, see `MALWARE_RULES.md`)
 -   `-t` : set a timeout value
 -   `-g` : display good practices
--   `-q` : quiet mode
--   `-D` : specify the configuration of a _MongoDB_ database where to store the analysis results; data is stored in the following two collections:
-    -   _rawoutput_: it contains the raw output from the analysis. This is for precision (true/false positive) plots.
-    -   _rulestats_: it contains the time spent for each run and for each APK. This is used for performances evaluation.
--   `-o` : write the full findings JSON to `OUTPUT`, plus a terse `OUTPUT.digest.md` (`[INTERNAL]`, CRITICAL+WARNING, grouped by rule) meant for an agent to read. See Phase 4 of `PLAN.md`.
+-   `-q` : quiet mode: results are not pretty-printed but collected as records, which is required to get violations in the JSON output
+-   `-f` : use FlowDroid to detect false positives / negatives (requires `-p`)
+-   `-p` : path of the Android SDK `platforms` folder (needed by FlowDroid)
+-   `-o` : path of a JSON file where to save the analysis results; a terse `OUTPUT.json.digest.md` (`[INTERNAL]`, CRITICAL+WARNING, grouped by rule) is written alongside it for an agent to read. See Phase 4 of `PLAN.md`.
+
+### JSON output
+
+With `-q -o results.json`, the results are written as a single JSON file with two keys:
+
+-   _rawoutput_: list of the violations found, each with `severity`, `apk`, `kind` (`[INTERNAL]`/`[EXTERNAL]`), `file`, `lineNumber`, `rule` and `eMsg`. This is for precision (true/false positive) plots.
+-   _rulestats_: list of `{apk, rule, start, end}` timestamps, one per rule and per app. This is used for performances evaluation.
+
+A companion `results.json.digest.md` is also written: a terse view keeping only `[INTERNAL]` CRITICAL/WARNING findings, grouped by rule, for an agent to read rather than parse the full JSON. See `MALWARE_RULES.md` and `codeAnalysis/Digest.py`.
+
+### Requirements
+
+SPECK runs on Linux, macOS and Windows.
+
+-   Python 3.7+
+-   [`jadx`](https://github.com/skylot/jadx), either in `PATH` or built in `apk2src/jadx`, to decompile APKs
+-   Java 17+ for FlowDroid (`-f`). The bundled `soot-infoflow-cmd-jar-with-dependencies.jar` is FlowDroid 2.15.1
+-   When `-s` is a Gradle project (e.g. `VulnerableApp`), SPECK runs `gradlew clean assembleDebug` first, using the current `JAVA_HOME` and `ANDROID_HOME`. The bundled Gradle 7.3.3 needs JDK 17 (not 21+)
 
 ## Rules Documentation
 

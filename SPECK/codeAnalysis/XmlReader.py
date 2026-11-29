@@ -25,7 +25,7 @@ class XmlReader():
 		try:
 			if self.manifestExists():
 				manifest = ""
-				with open(self.manifest, 'r') as f:
+				with open(self.manifest, 'r', encoding='utf-8', errors='replace') as f:
 					while True:
 						line = f.readline()
 						if line == '':
@@ -211,7 +211,7 @@ class XmlReader():
 		isFound = False
 		instr = ' '.join(instr.split())
 		code = ""
-		with open(self.manifest, 'r') as f:
+		with open(self.manifest, 'r', encoding='utf-8', errors='replace') as f:
 			while True:
 				line = f.readline()
 				if line == '':

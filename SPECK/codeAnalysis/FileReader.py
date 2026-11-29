@@ -33,7 +33,7 @@ class FileReader():
 
 	def parse(self):
 		code = ""
-		with open(self.filename, 'r') as f:
+		with open(self.filename, 'r', encoding='utf-8', errors='replace') as f:
 			while True:
 				line = f.readline()
 				if self.package == "":
@@ -260,7 +260,7 @@ class FileReader():
 		isFound = False
 		instr = ' '.join(instr.split())
 		code = ""
-		with open(self.filename, 'r') as f:
+		with open(self.filename, 'r', encoding='utf-8', errors='replace') as f:
 			while True:
 				line = f.readline()
 				if line == '':

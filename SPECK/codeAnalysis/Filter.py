@@ -35,7 +35,7 @@ class Filter():
 		files = []
 		javaFiles = Parser.getAllPath(self.directory, '.java')
 		for n,file in enumerate(javaFiles):
-			with open(file, 'r') as f:
+			with open(file, 'r', encoding='utf-8', errors='replace') as f:
 				packagesImported = self.getPackagesImported(f)
 				# print(packagesImported)
 				# Add file to the list IF ONE package was found

@@ -113,7 +113,6 @@ class FlowDroid:
             self.platform,
             "-s",
             self.srcNsink,
-            "--mergedexfiles",
             "--aliasflowins",
             "--aplength",
             "1",
@@ -150,15 +149,12 @@ class FlowDroid:
         tStart = time.time()
         flowdroid_err = False
         while True:
-            data = out.stdout.readline().decode().strip()
+            data = out.stdout.readline().decode(errors='replace').strip()
             stdout.append(data)
             # print(data)
 
             if "leaks" in data and "Found" in data:
-                subprocess.call(
-                    "ps -a | grep \"soot-infoflow-cmd-jar-with-dependencies\" | awk '{print $1}' | xargs kill 2> /dev/null;",
-                    shell=True,
-                )
+                out.kill()
                 break
             if (
                 "The data flow analysis has failed." in data
