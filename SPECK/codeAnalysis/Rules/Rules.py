@@ -133,10 +133,14 @@ class Rules:
     def findXml(self, incr=True):
         xmlFiles = Parser.getAllPath(self.directory, ".xml")
         for f in xmlFiles:
+            # Normalise separators: on Windows the paths use backslashes, so the
+            # POSIX-style checks below would never match and packageDir stayed
+            # None (every finding became [EXTERNAL] and the digest was empty).
+            norm = f.replace("\\", "/")
             if (
                 "/build/intermediates/merged_manifest/debug/AndroidManifest.xml"
-                in f
-                or "/resources/AndroidManifest.xml" in f
+                in norm
+                or norm.endswith("/resources/AndroidManifest.xml")
             ):
                 if incr:
                     self.maxFiles = 1

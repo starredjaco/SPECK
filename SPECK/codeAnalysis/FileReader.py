@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 
 import tempfile
+from bisect import bisect_left
 from Parser import *
 from R import *
 from Timer import *
@@ -255,25 +256,59 @@ class FileReader():
 		return self.isInstr
 
 
+	def _build_line_cache(self):
+		# Normalise the file once; getLine() is called once per finding, and
+		# re-reading + re-running the comment regex for every finding made broad
+		# rules (e.g. Rule38's .invoke()) take minutes.
+		lines = []
+		with open(self.filename, 'r', encoding='utf-8', errors='replace') as f:
+			for raw in f:
+				line = FileReader.removeComments(raw)
+				line = ' '.join(line.split())
+				lines.append(line)
+		code = ""
+		ends = []
+		o_before = []
+		c_before = []
+		o = 0
+		c = 0
+		for line in lines:
+			o_before.append(o)
+			c_before.append(c)
+			code += ' ' + line
+			ends.append(len(code))
+			o += line.count('{')
+			c += line.count('}')
+		self._lc_code = code
+		self._lc_ends = ends
+		self._lc_o = o_before
+		self._lc_c = c_before
+
 	def getLine(self, instr, tok):
 		lineNumber = 1
 		isFound = False
 		instr = ' '.join(instr.split())
-		code = ""
-		with open(self.filename, 'r', encoding='utf-8', errors='replace') as f:
-			while True:
-				line = f.readline()
-				if line == '':
-					break
-				line = FileReader.removeComments(line)	# to accelerate the process
-				line = ' '.join(line.split())
-				code += ' ' + line
-				if FileReader.clearLine(instr) in code:
-					if tok[R.NBOBRACES] == self.nbOBraces and tok[R.NBCBRACES] == self.nbCBraces:
-						isFound = True
-						break
-				self.updateID(line+'\n')
-				lineNumber += 1
+		if getattr(self, "_lc_code", None) is None:
+			self._build_line_cache()
+		target = FileReader.clearLine(instr)
+		if target == "":
+			self.resetCursor()
+			return -1
+		code = self._lc_code
+		ends = self._lc_ends
+		o_before = self._lc_o
+		c_before = self._lc_c
+		start = 0
+		while True:
+			pos = code.find(target, start)
+			if pos == -1:
+				break
+			idx = bisect_left(ends, pos + len(target))
+			if idx < len(ends) and tok[R.NBOBRACES] == o_before[idx] and tok[R.NBCBRACES] == c_before[idx]:
+				lineNumber = idx + 1
+				isFound = True
+				break
+			start = pos + 1
 		self.resetCursor()
 		if isFound == False:
 			lineNumber = -1

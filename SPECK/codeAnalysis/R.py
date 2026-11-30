@@ -17,6 +17,7 @@ class R():
 	INTRY	    = "inTry"   # boolean 	=> is the instruction inside a try block?
 	INSTR	    = "instr"   # string
 	EXTRA		= "extra"	# string
+	LINENUMBER	= "lineNumber"	# int 	=> 1-based line, set by the fast keyword scan
 
 	# -> TYPE
 	VARNAME 	= 1

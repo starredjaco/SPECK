@@ -37,17 +37,19 @@ class StoreJson():
 
 			for X in [R.INFO, R.WARNING, R.CRITICAL, R.OK]:
 				if X in file[1] and len(file[1][X]) > 0:
-					fileReader = Reader(file[0], False)
-					lineNumber = -1
+					fileReader = None
 					for i in file[1][X]:
-						if i[R.INSTR] != '':
-							lineNumber = fileReader.getLine(i[R.INSTR], i)
-							
-							if lineNumber == -1:
-								lineNumber = fileReader.getLine(i[R.INSTR][:30], i)
-
-						else:
+						# Fast keyword scans record the line directly; only fall
+						# back to the (expensive) re-read for other rules.
+						lineNumber = i.get(R.LINENUMBER)
+						if lineNumber is None:
+							if fileReader is None:
+								fileReader = Reader(file[0], False)
 							lineNumber = -1
+							if i[R.INSTR] != '':
+								lineNumber = fileReader.getLine(i[R.INSTR], i)
+								if lineNumber == -1:
+									lineNumber = fileReader.getLine(i[R.INSTR][:30], i)
 						
 						myRecord = {}
 						myRecord['severity'] = X

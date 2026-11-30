@@ -1,20 +1,42 @@
-#!/usr/bin/python3
 
-import sys, os, subprocess, shutil
+#!/usr/bin/env python3
 
-apk2src_path = os.path.dirname(os.path.realpath(__file__))      # this is the current running path
+import sys
+import os
+import shutil
+import subprocess
 
-jadx_path = apk2src_path + '/jadx'
-bin_path = jadx_path + '/build/jadx/bin'
+if len(sys.argv) < 2:
+    sys.exit("Usage: python decompile.py <apk_path>")
 
-sys.path.insert(0, jadx_path)
-sys.path.insert(0, bin_path)
+apk_path = os.path.abspath(sys.argv[1])
 
+if not os.path.isfile(apk_path):
+    sys.exit(f"Error: APK file not found: {apk_path}")
 
-apk_path = sys.argv[1]					# get the aph's absolute path from args
-dir_name = apk_path[:-4]				# get the dir name when we put the decompiled app
+dir_name = os.path.splitext(apk_path)[0]
 
-jadx = "jadx.bat" if os.name == "nt" else "jadx"
-local_jadx = os.path.join(bin_path, jadx)
-# prefer the bundled build, otherwise use the one in PATH
-subprocess.run([local_jadx if os.path.isfile(local_jadx) else shutil.which("jadx") or jadx, apk_path, "-d", dir_name])
+# Resolve JADX from PATH
+if os.name == "nt":
+    jadx = shutil.which("jadx.bat")
+else:
+    jadx = shutil.which("jadx")
+
+if not jadx:
+    sys.exit("Error: JADX not found in PATH. Please add JADX's bin directory to PATH.")
+
+# Build command
+if os.name == "nt":
+    command = ["cmd", "/c", jadx, apk_path, "-d", dir_name]
+else:
+    command = [jadx, apk_path, "-d", dir_name]
+
+print(f"Running JADX: {jadx}")
+print(f"Output directory: {dir_name}")
+
+result = subprocess.run(command)
+# jadx returns 3 when it finishes with per-file errors but still writes a usable
+# tree. Only fail if no manifest was produced.
+manifest = os.path.join(dir_name, "resources", "AndroidManifest.xml")
+if result.returncode != 0 and not os.path.isfile(manifest):
+    sys.exit(f"Error: JADX failed with exit code {result.returncode}")
